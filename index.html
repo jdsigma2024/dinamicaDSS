@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruleta DSS · Unidad 3 | Desarrollo de Software Seguro</title>
+<meta name="description" content="Ruleta de preguntas de repaso de la Unidad 3 de Desarrollo de Software Seguro - UNIMINUTO">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Colores institucionales (ajústalos aquí si tu manual de marca indica otro tono) */
+    --azul:#00205B;
+    --azul-2:#0B3A82;
+    --azul-3:#1E5BB8;
+    --amarillo:#FFC72C;
+    --amarillo-2:#FFDD7A;
+    --blanco:#FFFFFF;
+    --gris:#EEF2F8;
+    --texto:#14213D;
+    --ok:#1F9D55;
+    --error:#D64545;
+    --radio:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255,199,44,.12), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(30,91,184,.35), transparent 45%),
+      var(--azul);
+    color:var(--blanco);
+    min-height:100vh;
+  }
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    padding:18px clamp(16px,4vw,48px);
+    border-bottom:4px solid var(--amarillo);
+    background:rgba(0,0,0,.15);
+  }
+  .marca{display:flex;align-items:center;gap:14px}
+  .sello{
+    width:48px;height:48px;border-radius:12px;background:var(--amarillo);color:var(--azul);
+    display:grid;place-items:center;font-weight:800;font-size:18px;letter-spacing:-.5px;
+  }
+  .marca h1{font-size:clamp(16px,2.2vw,22px);font-weight:700;line-height:1.15}
+  .marca p{font-size:13px;color:var(--amarillo-2);font-weight:500}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);
+    padding:8px 14px;border-radius:12px;text-align:center;min-width:86px;
+  }
+  .stat b{display:block;font-size:20px;color:var(--amarillo)}
+  .stat span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.85}
+
+  main{
+    max-width:1200px;margin:0 auto;padding:28px clamp(16px,4vw,48px) 48px;
+    display:grid;grid-template-columns:minmax(300px,480px) 1fr;gap:36px;align-items:start;
+  }
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+
+  .ruleta-wrap{display:flex;flex-direction:column;align-items:center;gap:20px}
+  .ruleta{position:relative;width:min(440px,88vw);aspect-ratio:1}
+  .ruleta canvas{width:100%;height:100%;display:block;border-radius:50%;
+    box-shadow:0 0 0 10px var(--amarillo),0 0 0 14px var(--azul-2),0 20px 50px rgba(0,0,0,.45)}
+  .puntero{
+    position:absolute;top:-22px;left:50%;transform:translateX(-50%);
+    width:0;height:0;border-left:20px solid transparent;border-right:20px solid transparent;
+    border-top:38px solid var(--amarillo);filter:drop-shadow(0 4px 4px rgba(0,0,0,.4));z-index:2;
+  }
+  .centro{
+    position:absolute;inset:0;margin:auto;width:22%;height:22%;border-radius:50%;
+    background:var(--azul);border:5px solid var(--amarillo);display:grid;place-items:center;
+    font-weight:800;color:var(--amarillo);font-size:clamp(13px,2.6vw,18px);text-align:center;line-height:1.05;
+  }
+  .btn{
+    font-family:inherit;border:none;cursor:pointer;border-radius:999px;font-weight:700;
+    transition:transform .15s ease, box-shadow .15s ease, opacity .15s;
+  }
+  .btn-girar{
+    background:var(--amarillo);color:var(--azul);font-size:18px;padding:14px 44px;
+    box-shadow:0 6px 0 #C99A10;
+  }
+  .btn-girar:hover:not(:disabled){transform:translateY(-2px)}
+  .btn-girar:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #C99A10}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .progreso{width:min(440px,88vw)}
+  .barra{height:10px;background:rgba(255,255,255,.15);border-radius:999px;overflow:hidden}
+  .barra i{display:block;height:100%;width:0;background:var(--amarillo);transition:width .4s}
+  .progreso small{display:block;margin-top:6px;font-size:12px;opacity:.8;text-align:center}
+
+  .panel{
+    background:var(--blanco);color:var(--texto);border-radius:var(--radio);
+    padding:clamp(20px,3vw,32px);box-shadow:0 20px 50px rgba(0,0,0,.35);min-height:420px;
+    border-top:8px solid var(--amarillo);
+  }
+  .tema-tag{
+    display:inline-flex;align-items:center;gap:8px;background:var(--gris);color:var(--azul-2);
+    font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+    padding:6px 12px;border-radius:999px;margin-bottom:14px;
+  }
+  .tema-tag i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .pregunta{font-size:clamp(18px,2.2vw,22px);font-weight:600;line-height:1.4;margin-bottom:22px;color:var(--azul)}
+  .opciones{display:grid;gap:12px}
+  .opcion{
+    font-family:inherit;text-align:left;font-size:15px;line-height:1.4;color:var(--texto);
+    background:var(--gris);border:2px solid transparent;border-radius:14px;padding:14px 16px;
+    cursor:pointer;display:flex;gap:12px;align-items:flex-start;transition:border-color .15s, background .15s, transform .1s;
+  }
+  .opcion:hover:not(:disabled){border-color:var(--azul-3);background:#E3EBF8}
+  .opcion .letra{
+    flex:0 0 28px;height:28px;border-radius:8px;background:var(--azul);color:var(--amarillo);
+    display:grid;place-items:center;font-weight:700;font-size:13px;
+  }
+  .opcion.correcta{border-color:var(--ok);background:#E5F6EC}
+  .opcion.correcta .letra{background:var(--ok);color:#fff}
+  .opcion.incorrecta{border-color:var(--error);background:#FBE7E7}
+  .opcion.incorrecta .letra{background:var(--error);color:#fff}
+  .opcion:disabled{cursor:default}
+  .feedback{
+    margin-top:18px;padding:14px 16px;border-radius:14px;font-size:14px;line-height:1.5;display:none;
+  }
+  .feedback.ok{display:block;background:#E5F6EC;border-left:5px solid var(--ok)}
+  .feedback.mal{display:block;background:#FBE7E7;border-left:5px solid var(--error)}
+  .feedback b{display:block;margin-bottom:4px;font-size:15px}
+  .acciones{margin-top:20px;display:flex;gap:12px;flex-wrap:wrap}
+  .btn-sec{background:var(--azul);color:#fff;padding:12px 26px;font-size:15px}
+  .btn-sec:hover:not(:disabled){background:var(--azul-2)}
+
+  .bienvenida h2{color:var(--azul);font-size:26px;margin-bottom:10px}
+  .bienvenida p{line-height:1.6;margin-bottom:12px;font-size:15px}
+  .leyenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:18px}
+  .leyenda div{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500;background:var(--gris);padding:10px 12px;border-radius:12px}
+  .leyenda i{flex:0 0 14px;height:14px;border-radius:4px}
+  .leyenda small{margin-left:auto;font-weight:700;color:var(--azul-3)}
+
+  .final{text-align:center;padding-top:20px}
+  .final .nota{font-size:64px;font-weight:800;color:var(--azul);line-height:1}
+  .final .nota span{color:var(--amarillo);-webkit-text-stroke:1px #C99A10}
+  .final p{margin:14px 0;font-size:16px}
+  .resumen-temas{display:grid;gap:8px;text-align:left;margin:20px 0}
+  .resumen-temas div{display:flex;justify-content:space-between;background:var(--gris);padding:10px 14px;border-radius:10px;font-size:14px}
+
+  footer{text-align:center;font-size:12px;opacity:.7;padding:0 16px 24px}
+  .confeti{position:fixed;top:-10px;width:10px;height:14px;z-index:50;pointer-events:none;animation:caer linear forwards}
+  @keyframes caer{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">
+    <div class="sello">DSS</div>
+    <div>
+      <h1>Ruleta de Desarrollo de Software Seguro</h1>
+      <p>UNIMINUTO · Unidad 3 · Ciclo de vida seguro, pruebas y herramientas</p>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sCorrectas">0</b><span>Correctas</span></div>
+    <div class="stat"><b id="sRespondidas">0</b><span>Respondidas</span></div>
+    <div class="stat"><b id="sRacha">0</b><span>Racha</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="ruleta-wrap">
+    <div class="ruleta">
+      <div class="puntero"></div>
+      <canvas id="canvas" width="880" height="880" aria-label="Ruleta de temas"></canvas>
+      <div class="centro">U3<br>DSS</div>
+    </div>
+    <button class="btn btn-girar" id="btnGirar">¡Girar ruleta!</button>
+    <div class="progreso">
+      <div class="barra"><i id="barra"></i></div>
+      <small id="txtProgreso">0 de 30 preguntas</small>
+    </div>
+  </section>
+
+  <section class="panel" id="panel"></section>
+</main>
+
+<footer>Material de repaso basado en el e-book de la Unidad 3 · Desarrollo de Software Seguro · UNIMINUTO</footer>
+
+<script>
+const TEMAS = [
+  { nombre:"Requerimientos y riesgos",     color:"#00205B", texto:"#FFC72C" },
+  { nombre:"Arquitectura y code review",   color:"#FFC72C", texto:"#00205B" },
+  { nombre:"Despliegue y documentación",   color:"#1E5BB8", texto:"#FFFFFF" },
+  { nombre:"Automatización y rendimiento", color:"#FFDD7A", texto:"#00205B" },
+  { nombre:"SAST y DAST",                  color:"#0B3A82", texto:"#FFC72C" },
+  { nombre:"Pentesting y hallazgos",       color:"#F2A900", texto:"#00205B" }
+];
+
+// a[0] es siempre la respuesta correcta; las opciones se barajan al mostrarse
+const PREGUNTAS = [
+  // 0 · Requerimientos y riesgos
+  {t:0,q:"Además de rendimiento y disponibilidad, ¿en qué tipo de requerimientos se clasifica la seguridad?",
+   a:["Requerimientos no funcionales","Requerimientos funcionales","Requerimientos de interfaz gráfica","Requerimientos de facturación"],
+   e:"Los funcionales describen lo que el sistema debe hacer; la seguridad, el rendimiento y la disponibilidad son no funcionales."},
+  {t:0,q:"¿Qué metodología permite anticipar cómo un atacante podría comprometer el sistema y qué salvaguardas incluir desde el diseño?",
+   a:["Threat Modeling (modelado de amenazas)","Pruebas de regresión","Refactorización de código","Programación en pareja"],
+   e:"El Threat Modeling detecta puntos de entrada/salida de datos críticos, evalúa impacto y probabilidad, y prioriza controles según el riesgo."},
+  {t:0,q:"Según el e-book, ¿cuál es un error frecuente al definir requerimientos de seguridad?",
+   a:["Confundir cumplimiento normativo con seguridad","Hacer entrevistas con el cliente","Revisar sistemas similares ya desarrollados","Consultar con especialistas legales"],
+   e:"Adherirse a una norma no basta: los requerimientos deben pensarse según el comportamiento de usuarios, errores operativos y amenazas reales."},
+  {t:0,q:"El análisis de riesgos no busca adivinar errores futuros, sino estimar objetivamente…",
+   a:["La probabilidad y el impacto de escenarios adversos","El número de líneas de código del proyecto","El costo de las licencias de software","La velocidad de los desarrolladores"],
+   e:"Estimar probabilidad e impacto permite tomar decisiones informadas; además es un proceso continuo, iterativo y colaborativo."},
+  {t:0,q:"¿Qué herramientas se mencionan en el resumen del capítulo 1 para la identificación de riesgos?",
+   a:["OCTAVE y Microsoft Threat Modeling Tool","Jenkins y GitHub Actions","Nmap y Nessus","Terraform y Ansible"],
+   e:"OCTAVE y Microsoft Threat Modeling Tool apoyan la identificación de riesgos en la fase de planificación."},
+
+  // 1 · Arquitectura y code review
+  {t:1,q:"En el enfoque “Zero Trust” adoptado por empresas como GitLab y Netflix…",
+   a:["Ningún servicio se considera confiable por defecto, ni siquiera dentro de la propia red","Los servicios internos se consideran siempre confiables","Solo se autentica a los usuarios externos una vez","Se elimina la autorización para ganar rendimiento"],
+   e:"Zero Trust exige autenticación y autorización constante, reforzando el control interno y externo."},
+  {t:1,q:"¿Qué principio de arquitectura segura indica que cada usuario o componente debe tener solo los permisos estrictamente necesarios?",
+   a:["Mínimo privilegio","Defensa en profundidad","Alta cohesión","Escalabilidad horizontal"],
+   e:"El mínimo privilegio limita el daño posible si una cuenta o componente es comprometido."},
+  {t:1,q:"¿Qué principio consiste en aplicar varias capas de controles para que, si una falla, otras sigan protegiendo el sistema?",
+   a:["Defensa en profundidad","Mínimo privilegio","Separación de entornos","Integración continua"],
+   e:"La defensa en profundidad superpone controles (red, aplicación, datos, monitoreo) para no depender de una sola barrera."},
+  {t:1,q:"En el ataque de 2018 a una plataforma de reservas hoteleras, ¿qué falla de diseño expuso más de 300 millones de registros?",
+   a:["Conexiones directas entre la interfaz pública y la base de datos de usuarios","Uso excesivo de cifrado","Demasiados niveles de autenticación","Separación estricta de capas"],
+   e:"El caso impulsó a muchas empresas a revisar su separación de capas y su control de accesos internos."},
+  {t:1,q:"¿Cuál es el propósito principal de una revisión colaborativa de código seguro?",
+   a:["Detectar vulnerabilidades como datos expuestos, validaciones ausentes o accesos indebidos","Verificar solo que el código tenga buen estilo visual","Aumentar el número de líneas de código","Reemplazar todas las pruebas automatizadas"],
+   e:"El estilo importa, pero lo esencial es prevenir riesgos; además comparte conocimiento y fortalece la cultura de seguridad."},
+
+  // 2 · Despliegue y documentación
+  {t:2,q:"Según OWASP, más del 70% de las vulnerabilidades encontradas en producción…",
+   a:["Podrían haberse detectado en codificación o integración con pruebas apropiadas","Son imposibles de detectar antes del despliegue","Provienen únicamente de ataques físicos","Se deben a errores del usuario final"],
+   e:"Por eso cada fase del SDLC debe incluir verificaciones de seguridad, no solo al final."},
+  {t:2,q:"¿Qué tecnologías permiten definir la configuración del entorno como scripts versionados y auditables (IaC)?",
+   a:["Terraform y Ansible","SonarQube y CodeQL","Burp Suite y OWASP ZAP","Metasploit y Nmap"],
+   e:"La infraestructura como código hace que el entorno sea reproducible, revisable y trazable."},
+  {t:2,q:"Además de los controles de despliegue, ¿qué plan debe establecerse ante fallas detectadas durante o después del despliegue?",
+   a:["Un plan de reversión o rollback","Un plan de marketing","Eliminar el entorno de pruebas","Desactivar los registros (logs)"],
+   e:"El rollback evita interrupciones prolongadas o pérdida de integridad del sistema."},
+  {t:2,q:"¿Qué tipo de solución se menciona para el monitoreo post-despliegue y la detección temprana de incidentes?",
+   a:["SIEM","IDE","CMS","ORM"],
+   e:"Un SIEM centraliza y correlaciona eventos de seguridad para detectar incidentes a tiempo."},
+  {t:2,q:"¿Por qué la documentación técnica y la trazabilidad de decisiones son críticas en el software seguro?",
+   a:["Registran el “por qué” y el “cómo” de cada decisión y sirven en auditorías, mantenimiento y capacitación","Son tareas administrativas opcionales","Solo sirven para cumplir con el formato del proyecto","Reemplazan las pruebas de seguridad"],
+   e:"“Documentar es proteger”: protege el conocimiento, el producto y a sus usuarios."},
+
+  // 3 · Automatización y rendimiento
+  {t:3,q:"¿Por qué la automatización de pruebas de seguridad se ha vuelto esencial?",
+   a:["Porque con ciclos ágiles e integración continua las pruebas manuales ya no son suficientes","Porque elimina por completo la necesidad de personas","Porque las pruebas manuales son ilegales","Porque reduce el tamaño del código"],
+   e:"Automatizar permite detectar vulnerabilidades de forma rápida, precisa y recurrente dentro de los pipelines CI/CD."},
+  {t:3,q:"En 2022, GitHub reveló que sus herramientas integradas podían corregir automáticamente más del 94% de vulnerabilidades críticas en dependencias. ¿Qué efecto tuvo?",
+   a:["El tiempo de respuesta bajó de semanas a menos de 24 horas","Aumentó el número de ataques","Se eliminaron las revisiones de código","Las dependencias dejaron de usarse"],
+   e:"Es un ejemplo del poder de la automatización en entornos reales."},
+  {t:3,q:"¿Qué pilar de la seguridad se ve comprometido principalmente cuando un sistema es lento, se satura o colapsa?",
+   a:["Disponibilidad","Confidencialidad","No repudio","Autenticidad"],
+   e:"El análisis de rendimiento protege la disponibilidad frente a picos de demanda o ataques DoS."},
+  {t:3,q:"¿Qué problemas permite detectar el análisis de rendimiento?",
+   a:["Cuellos de botella, fugas de memoria, bloqueos y tiempos de respuesta excesivos","Errores ortográficos en la interfaz","Licencias vencidas de software","Contraseñas débiles de los usuarios"],
+   e:"Estos problemas pueden afectar la estabilidad y la disponibilidad del sistema."},
+  {t:3,q:"Tras la caída masiva de un servicio de streaming en 2016 durante un estreno, ¿qué medida adoptó la empresa?",
+   a:["Integrar análisis de carga en cada sprint de desarrollo","Eliminar los estrenos simultáneos","Reducir el número de usuarios","Desactivar el monitoreo"],
+   e:"La falta de pruebas de rendimiento preventivas expuso una vulnerabilidad de disponibilidad."},
+
+  // 4 · SAST y DAST
+  {t:4,q:"¿Qué caracteriza al análisis de código estático (SAST)?",
+   a:["Se realiza sin ejecutar la aplicación, escaneando código fuente, binarios o bytecode","Ataca la aplicación en ejecución como un usuario externo","Solo mide el rendimiento del servidor","Requiere tener la aplicación en producción"],
+   e:"SAST busca patrones inseguros y malas prácticas antes de ejecutar el software."},
+  {t:4,q:"¿Por qué se dice que DAST es una prueba de “caja negra”?",
+   a:["Porque analiza el sistema en ejecución sin necesitar acceso al código fuente","Porque solo revisa el código fuente línea por línea","Porque se ejecuta sin conexión a la red","Porque cifra todo el código"],
+   e:"DAST simula el comportamiento de un atacante externo contra la aplicación en funcionamiento."},
+  {t:4,q:"¿Cuál de estos pares corresponde a herramientas de análisis estático (SAST)?",
+   a:["SonarQube y CodeQL","OWASP ZAP y Burp Suite","Metasploit y Nessus","Jenkins y Terraform"],
+   e:"SonarQube y CodeQL analizan el código sin ejecutarlo; ZAP y Burp Suite se usan para análisis dinámico."},
+  {t:4,q:"¿Cuál de estos pares corresponde a herramientas de análisis dinámico (DAST)?",
+   a:["OWASP ZAP y Burp Suite","SonarQube y CodeQL","Terraform y Ansible","DefectDojo y Jira"],
+   e:"ZAP y Burp Suite interceptan y atacan la aplicación en ejecución para encontrar fallos."},
+  {t:4,q:"Al integrar SAST y DAST en pipelines CI/CD, ¿cuál es una buena práctica recomendada?",
+   a:["Configurar umbrales de severidad para fallos críticos","Ejecutar el análisis solo una vez al año","Ignorar los informes de cada build","Desactivar las notificaciones al equipo"],
+   e:"También se recomiendan reglas de aceptación de código, informes automáticos por build y notificaciones (Slack, Teams, correo)."},
+
+  // 5 · Pentesting y hallazgos
+  {t:5,q:"¿En qué consiste una prueba de penetración (pentesting)?",
+   a:["En adoptar el rol de un atacante ético para encontrar y explotar vulnerabilidades","En escanear el código sin ejecutarlo","En medir la velocidad de respuesta del servidor","En redactar la documentación del proyecto"],
+   e:"Busca demostrar cómo una falla puede encadenarse para comprometer confidencialidad, integridad o disponibilidad."},
+  {t:5,q:"¿Qué herramienta es una plataforma usada para explotar vulnerabilidades conocidas en pentesting?",
+   a:["Metasploit","SonarQube","Terraform","GitHub Actions"],
+   e:"Metasploit, junto con Nmap y Nessus, está entre las herramientas más usadas en pruebas de penetración."},
+  {t:5,q:"¿Qué estándar se usa para asignar la criticidad (gravedad) de una vulnerabilidad?",
+   a:["CVSS","SIEM","IaC","HTTPS"],
+   e:"CVSS (Common Vulnerability Scoring System) puntúa la severidad de las vulnerabilidades para priorizarlas."},
+  {t:5,q:"Según el e-book, ¿por qué detectar vulnerabilidades sin actuar sobre ellas es un riesgo mayor que ignorarlas?",
+   a:["Porque crea una falsa sensación de protección","Porque los escáneres dañan el sistema","Porque las vulnerabilidades desaparecen solas","Porque documentar es ilegal"],
+   e:"Caso 2017: un hallazgo no priorizado fue explotado meses después y expuso más de 140 millones de registros."},
+  {t:5,q:"¿Qué herramienta se menciona para establecer flujos de trabajo en la gestión de hallazgos de seguridad?",
+   a:["DefectDojo","Burp Suite","Ansible","CodeQL"],
+   e:"DefectDojo (o tableros ágiles) permite documentar, priorizar y dar seguimiento a los hallazgos hasta su cierre."}
+];
+
+/* ---------- Estado ---------- */
+let pendientes, correctas, respondidas, racha, porTema, girando=false, rotacion=0, respondida=true;
+const canvas=document.getElementById('canvas'), ctx=canvas.getContext('2d');
+const panel=document.getElementById('panel'), btnGirar=document.getElementById('btnGirar');
+const N=TEMAS.length, SEG=2*Math.PI/N;
+
+function reiniciar(){
+  pendientes=PREGUNTAS.map((_,i)=>i);
+  correctas=0;respondidas=0;racha=0;respondida=true;
+  porTema=TEMAS.map(()=>({ok:0,total:0}));
+  actualizarStats();dibujar();mostrarBienvenida();btnGirar.disabled=false;
+}
+
+/* ---------- Ruleta ---------- */
+function partirTexto(txt,max){
+  const pal=txt.split(' '),lineas=[];let l='';
+  pal.forEach(p=>{if((l+' '+p).trim().length>max){lineas.push(l.trim());l=p}else l+=' '+p});
+  lineas.push(l.trim());return lineas;
+}
+function restantesTema(i){return pendientes.filter(p=>PREGUNTAS[p].t===i).length}
+function dibujar(){
+  const W=canvas.width,c=W/2,r=c-4;
+  ctx.clearRect(0,0,W,W);
+  ctx.save();ctx.translate(c,c);ctx.rotate(rotacion);
+  for(let i=0;i<N;i++){
+    const ini=-Math.PI/2+i*SEG-SEG/2, agotado=restantesTema(i)===0;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,ini,ini+SEG);ctx.closePath();
+    ctx.fillStyle=TEMAS[i].color;ctx.globalAlpha=agotado?.35:1;ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=4;ctx.stroke();
+    ctx.save();ctx.rotate(ini+SEG/2);
+    ctx.fillStyle=TEMAS[i].texto;ctx.textAlign='right';ctx.textBaseline='middle';
+    ctx.font='700 30px Poppins, sans-serif';
+    const lineas=partirTexto(TEMAS[i].nombre,14);
+    lineas.forEach((ln,k)=>ctx.fillText(ln,r-34,(k-(lineas.length-1)/2)*34));
+    ctx.font='600 22px Poppins, sans-serif';ctx.globalAlpha=.85;
+    ctx.fillText(restantesTema(i)+' preg.',r-34,(lineas.length/2)*34+14);
+    ctx.globalAlpha=1;ctx.restore();
+  }
+  ctx.restore();
+}
+function girar(){
+  if(girando||!respondida||pendientes.length===0)return;
+  const disponibles=TEMAS.map((_,i)=>i).filter(i=>restantesTema(i)>0);
+  const objetivo=disponibles[Math.floor(Math.random()*disponibles.length)];
+  // ángulo final para que el centro del segmento objetivo quede bajo el puntero (arriba)
+  const jitter=(Math.random()-.5)*SEG*0.7;
+  const actual=((rotacion%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+  let destino=(-objetivo*SEG+jitter);destino=((destino%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+  let delta=destino-actual;if(delta<0)delta+=2*Math.PI;
+  delta+=2*Math.PI*(5+Math.floor(Math.random()*3));
+  const inicio=rotacion,dur=4200,t0=performance.now();
+  girando=true;btnGirar.disabled=true;
+  panel.innerHTML='<div class="bienvenida"><h2>Girando…</h2><p>¿Qué tema te tocará? 🎯</p></div>';
+  function paso(t){
+    const p=Math.min((t-t0)/dur,1),ease=1-Math.pow(1-p,4);
+    rotacion=inicio+delta*ease;dibujar();
+    if(p<1)requestAnimationFrame(paso);
+    else{girando=false;mostrarPregunta(objetivo)}
+  }
+  requestAnimationFrame(paso);
+}
+
+/* ---------- Preguntas ---------- */
+function barajar(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function esc(s){return s.replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+
+function mostrarPregunta(tema){
+  const delTema=pendientes.filter(p=>PREGUNTAS[p].t===tema);
+  const idx=delTema[Math.floor(Math.random()*delTema.length)];
+  pendientes=pendientes.filter(p=>p!==idx);
+  const P=PREGUNTAS[idx],opts=barajar(P.a.map((txt,i)=>({txt,ok:i===0})));
+  respondida=false;
+  panel.innerHTML=`
+    <span class="tema-tag"><i style="background:${TEMAS[tema].color}"></i>${esc(TEMAS[tema].nombre)}</span>
+    <p class="pregunta">${esc(P.q)}</p>
+    <div class="opciones">${opts.map((o,i)=>`
+      <button class="opcion" data-ok="${o.ok}"><span class="letra">${'ABCD'[i]}</span><span>${esc(o.txt)}</span></button>`).join('')}
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div class="acciones" id="acc"></div>`;
+  panel.querySelectorAll('.opcion').forEach(b=>b.addEventListener('click',()=>responder(b,tema,P)));
+}
+
+function responder(btn,tema,P){
+  if(respondida)return;respondida=true;
+  const ok=btn.dataset.ok==='true';
+  panel.querySelectorAll('.opcion').forEach(b=>{
+    b.disabled=true;if(b.dataset.ok==='true')b.classList.add('correcta');
+  });
+  if(!ok)btn.classList.add('incorrecta');
+  respondidas++;porTema[tema].total++;
+  if(ok){correctas++;racha++;porTema[tema].ok++;if(racha>0&&racha%3===0)confeti(40)}else racha=0;
+  const fb=document.getElementById('fb');
+  fb.className='feedback '+(ok?'ok':'mal');
+  fb.innerHTML=`<b>${ok?'¡Correcto! ✅':'Respuesta incorrecta ❌'}</b>${ok?'':'La respuesta correcta es: <em>'+esc(P.a[0])+'</em>.<br>'}${esc(P.e)}`;
+  const acc=document.getElementById('acc');
+  if(pendientes.length===0){
+    acc.innerHTML='<button class="btn btn-sec" id="verRes">Ver resultados</button>';
+    document.getElementById('verRes').onclick=mostrarFinal;btnGirar.disabled=true;
+  }else{
+    acc.innerHTML='<button class="btn btn-sec" id="otra">Girar de nuevo</button>';
+    document.getElementById('otra').onclick=girar;btnGirar.disabled=false;
+  }
+  actualizarStats();dibujar();
+}
+
+function actualizarStats(){
+  document.getElementById('sCorrectas').textContent=correctas;
+  document.getElementById('sRespondidas').textContent=respondidas;
+  document.getElementById('sRacha').textContent=racha;
+  const total=PREGUNTAS.length;
+  document.getElementById('barra').style.width=(respondidas/total*100)+'%';
+  document.getElementById('txtProgreso').textContent=`${respondidas} de ${total} preguntas`;
+}
+
+function mostrarBienvenida(){
+  panel.innerHTML=`
+    <div class="bienvenida">
+      <h2>¿Listo para repasar la Unidad 3?</h2>
+      <p>Gira la ruleta: te tocará uno de los <b>6 temas</b> de la unidad y aparecerá una pregunta al azar de selección múltiple sobre ese tema.</p>
+      <p>Son <b>${PREGUNTAS.length} preguntas</b> en total y ninguna se repite. Cada 3 aciertos seguidos hay sorpresa 🎉</p>
+      <div class="leyenda">${TEMAS.map((t,i)=>`<div><i style="background:${t.color}"></i>${esc(t.nombre)}<small>${restantesTema(i)}</small></div>`).join('')}</div>
+    </div>`;
+}
+
+function mostrarFinal(){
+  const pct=Math.round(correctas/PREGUNTAS.length*100);
+  const msj=pct>=90?'¡Excelente! Dominas la unidad 🏆':pct>=70?'¡Muy bien! Repasa los temas con menos aciertos 💪':pct>=50?'Vas por buen camino, vuelve a leer el e-book 📘':'Toca repasar con calma la unidad y volver a intentarlo 🔁';
+  panel.innerHTML=`
+    <div class="final">
+      <div class="nota">${correctas}<span>/</span>${PREGUNTAS.length}</div>
+      <p><b>${pct}%</b> de aciertos · ${msj}</p>
+      <div class="resumen-temas">${TEMAS.map((t,i)=>`<div><span>${esc(t.nombre)}</span><b>${porTema[i].ok}/${porTema[i].total}</b></div>`).join('')}</div>
+      <button class="btn btn-girar" id="reiniciar">Jugar otra vez</button>
+    </div>`;
+  document.getElementById('reiniciar').onclick=reiniciar;
+  if(pct>=70)confeti(120);
+}
+
+function confeti(n){
+  const colores=['#FFC72C','#FFFFFF','#1E5BB8','#FFDD7A'];
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div');d.className='confeti';
+    d.style.left=Math.random()*100+'vw';d.style.background=colores[i%colores.length];
+    d.style.animationDuration=(1.8+Math.random()*1.8)+'s';d.style.animationDelay=(Math.random()*.4)+'s';
+    document.body.appendChild(d);setTimeout(()=>d.remove(),4200);
+  }
+}
+
+btnGirar.addEventListener('click',girar);
+document.addEventListener('keydown',e=>{
+  if(!respondida&&['1','2','3','4','a','b','c','d'].includes(e.key.toLowerCase())){
+    const k='1234'.includes(e.key)?+e.key-1:'abcd'.indexOf(e.key.toLowerCase());
+    const b=panel.querySelectorAll('.opcion')[k];if(b)b.click();
+  }
+});
+if(document.fonts)document.fonts.ready.then(dibujar);
+reiniciar();
+</script>
+</body>
+</html>
